@@ -147,7 +147,7 @@ it for the reader who is about to duplicate you.
 - **Purpose**: the reasoning-effort vocabulary — canonical level set +
   ordering, the SDK-accepted subset, input normalization, and the clamp rule
   applied when a model does not offer a requested level.
-- **Covers**: `EFFORT_LEVELS` (low…ultra) / `SDK_EFFORT_LEVELS` (low…max,
+- **Covers**: `EFFORT_LEVELS` (low…ultra, then `persistent`) / `SDK_EFFORT_LEVELS` (low…max,
   what Claude Code `--effort` accepts), `EffortLevel`/`SdkEffortLevel`,
   `isEffortLevel`/`isSdkEffortLevel`, `normalizeEffortInput`, `effortRank`,
   `compareEffort`, `rankSupportedEfforts`, `clampEffortToSupported(menu,
@@ -155,7 +155,7 @@ it for the reader who is about to duplicate you.
 - **Does NOT cover**: which levels a given model supports (that is catalog
   state — each app's catalog store answers `getEffortsFor(model)`), how an
   out-of-SDK level (`ultra`) is transported to the API (app/provider-adapter
-  concern), per-user/per-context persistence of a chosen level, thinking-token
+  concern — llmux takes `persistent` in its `x-llmux-effort` header), per-user/per-context persistence of a chosen level, thinking-token
   budgets (soma's legacy `REASONING_TOKENS`, retired in favour of levels).
 - **Overlap decision** (2026-09-28, Step 5a): new module — compared against
   every existing domain (disjoint: command/time/session concerns). Origin:
@@ -163,7 +163,9 @@ it for the reader who is about to duplicate you.
   `clampEffortToModel` (semantics moved verbatim, catalog singleton
   parameterized away) and `src/user-settings-store.ts` `EFFORT_LEVELS`;
   soma had no level vocabulary (token budgets) and adopts this one. Keywords:
-  effort, reasoning effort, xhigh, max, ultra, clamp, output_config.
+  effort, reasoning effort, xhigh, max, ultra, persistent, clamp, output_config.
+  2026-12-14: extended (not a new module) with `persistent`, Codex's persistent
+  mode on llmux `gpt-6.3-astra` — the same vocabulary, one more level.
 
 ### src/domain/model-catalog
 

@@ -11,7 +11,9 @@
  * Two tiers exist on purpose:
  *   - {@link EFFORT_LEVELS}: everything llmux publishes per model in its
  *     `/llmux/models` catalog (`efforts`). `ultra` exists only on some codex
- *     tiers there.
+ *     tiers there; `persistent` (Codex's persistent mode, llmux #349) only on
+ *     `gpt-6.3-astra`. `persistent` is last: on a menu without it, the clamp
+ *     lands on the strongest level the model has, as llmux does.
  *   - {@link SDK_EFFORT_LEVELS}: what the Claude Agent SDK / Claude Code CLI
  *     accepts on `--effort` (`effort must be one of low, medium, high, xhigh,
  *     max`, CLI 2.1.283). A level outside this set cannot travel as the SDK
@@ -22,8 +24,8 @@
  * supports stays app-side (each app owns its catalog store); this module
  * only reasons over a `supported` list it is handed.
  */
-/** Canonical effort ordering, weakest → strongest. */
-export declare const EFFORT_LEVELS: readonly ["low", "medium", "high", "xhigh", "max", "ultra"];
+/** Canonical effort ordering, weakest → strongest (`persistent` is a mode, ranked last). */
+export declare const EFFORT_LEVELS: readonly ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"];
 export type EffortLevel = (typeof EFFORT_LEVELS)[number];
 /** The subset the Claude Agent SDK `effort` option / CLI `--effort` accepts. */
 export declare const SDK_EFFORT_LEVELS: readonly ["low", "medium", "high", "xhigh", "max"];
