@@ -14,13 +14,17 @@ import {
 
 describe("effort vocabulary", () => {
   test("canonical order is weakest → strongest and the SDK subset is its prefix", () => {
-    expect(EFFORT_LEVELS).toEqual(["low", "medium", "high", "xhigh", "max", "ultra"]);
+    expect(EFFORT_LEVELS).toEqual(["low", "medium", "high", "xhigh", "max", "ultra", "persistent"]);
     expect(SDK_EFFORT_LEVELS).toEqual(EFFORT_LEVELS.slice(0, 5));
   });
 
   test("guards distinguish the two tiers", () => {
     expect(isEffortLevel("ultra")).toBe(true);
     expect(isSdkEffortLevel("ultra")).toBe(false);
+    expect(isEffortLevel("persistent")).toBe(true);
+    expect(isSdkEffortLevel("persistent")).toBe(false);
+    // The Codex wire spelling is not a level an app chooses.
+    expect(isEffortLevel("disabled")).toBe(false);
     expect(isSdkEffortLevel("max")).toBe(true);
     expect(isEffortLevel("minimal")).toBe(false);
     expect(isEffortLevel(42)).toBe(false);
@@ -36,6 +40,7 @@ describe("effort vocabulary", () => {
   test("effortRank / compareEffort follow the canonical order", () => {
     expect(effortRank("low")).toBe(0);
     expect(effortRank("ultra")).toBe(5);
+    expect(effortRank("persistent")).toBe(6);
     expect(effortRank("bogus")).toBe(-1);
     expect(compareEffort("max", "high")).toBeGreaterThan(0);
     expect([...EFFORT_LEVELS].reverse().sort(compareEffort)).toEqual([...EFFORT_LEVELS]);
@@ -79,6 +84,15 @@ describe("clampEffortToSupported (soma-work clampEffortToModel semantics)", () =
     const claude = ["low", "medium", "high", "xhigh", "max"];
     expect(clampEffortToSupported(claude, "ultra")).toBe("max");
     expect(clampEffortToSupported([...claude, "ultra"], "ultra")).toBe("ultra");
+  });
+
+  test("persistent survives only on a menu that lists it, else the strongest level", () => {
+    // llmux lists `persistent` on gpt-6.3-astra only (2026-12-14).
+    const codex = ["low", "medium", "high", "xhigh", "max", "ultra"];
+    expect(clampEffortToSupported([...codex, "persistent"], "Persistent")).toBe("persistent");
+    expect(clampEffortToSupported(codex, "persistent")).toBe("ultra");
+    expect(clampEffortToSupported(["low", "medium", "high", "xhigh", "max"], "persistent")).toBe("max");
+    expect(clampEffortToSupported(["low", "medium", "high"], "persistent")).toBe("high");
   });
 
   test("effort unknown to the ordering → unchanged", () => {
