@@ -19,3 +19,4 @@ export * from './ports/cron-scheduling';
 export * from './adapters/display-lane';
 export * from './adapters/lane-scheduler';
 export * from './adapters/minute-cron-job';
+export * from './adapters/on-demand-worker';

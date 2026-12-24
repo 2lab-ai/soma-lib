@@ -35,3 +35,4 @@ __exportStar(require("./ports/cron-scheduling"), exports);
 __exportStar(require("./adapters/display-lane"), exports);
 __exportStar(require("./adapters/lane-scheduler"), exports);
 __exportStar(require("./adapters/minute-cron-job"), exports);
+__exportStar(require("./adapters/on-demand-worker"), exports);

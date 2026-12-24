@@ -140,6 +140,29 @@ it for the reader who is about to duplicate you.
   Keywords: fire and forget, ordered, per key, serial queue, promise chain,
   reaction, status message, flush, async context, re-entrant.
 
+### src/adapters/on-demand-worker
+
+- **Purpose**: a child process that runs only while it is used, for work that
+  needs a lot of memory now and then (a loaded model).
+- **Covers**: `OnDemandWorker` — start on the first request or by `start()`,
+  one request at a time over JSON lines, a time limit per request and for the
+  start, SIGKILL after `idleMs` without a request, the next start only once the
+  last process is gone, a failed start remembered for `retryMs`, `status()`,
+  `fail()`, `close()`; the `WorkerClock` seam for tests and its default,
+  `SYSTEM_CLOCK`.
+- **Does NOT cover**: spawning (the app passes `spawn` and reads the process's
+  stderr), what the requests mean, more than one process or request at a time,
+  a program that runs once and ends (soma's audio conversion), a service that
+  always runs.
+- **Overlap decision** (2026-12-25, Step 5b): new module — the first here that
+  handles a process; nothing in the lib to extend. `cron-scheduling`'s
+  `CronTimers` is a repeating timer, `WorkerClock` a one-shot timer with a
+  clock, so neither replaces the other. Origin: soma-work
+  `packages/common/src/on-demand-worker.ts` (moved verbatim). soma has no
+  counterpart: it asks a running server for its transcriptions.
+  Keywords: child process, subprocess, spawn, idle timeout, lazy start, JSON
+  lines, stdin, stdout, model server, memory, SIGKILL.
+
 ### src/domain/session-state
 
 - **Purpose**: pure state machine for an agent chat session's runtime — the
