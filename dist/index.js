@@ -32,5 +32,6 @@ __exportStar(require("./domain/model-effort"), exports);
 __exportStar(require("./domain/session-identity"), exports);
 __exportStar(require("./domain/session-state"), exports);
 __exportStar(require("./ports/cron-scheduling"), exports);
+__exportStar(require("./adapters/display-lane"), exports);
 __exportStar(require("./adapters/lane-scheduler"), exports);
 __exportStar(require("./adapters/minute-cron-job"), exports);

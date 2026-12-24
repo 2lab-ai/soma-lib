@@ -117,6 +117,29 @@ it for the reader who is about to duplicate you.
   Keywords: rate limit, 429, retry after, token bucket, queue, lane, priority,
   coalesce, debounce edits, throttle, max in flight.
 
+### src/adapters/display-lane
+
+- **Purpose**: work that only shows something (a reaction, a status line), done
+  in order per key while its caller goes on at once.
+- **Covers**: `DisplayLane` — `show` (nobody waits, a failure is logged),
+  `run` (the same place in line, for a caller that needs the result), `flush`;
+  a hung step that holds its key for `timeoutMs` at most; work handed over from
+  inside work of the same key runs inside it instead of waiting for itself.
+  `showAside` for a single step with no line of its own.
+- **Does NOT cover**: rate limits, retries and replacing older calls
+  (`lane-scheduler`), logging (the app passes a logger with `warn`; a
+  `DisplayLane` without one is silent), keeping work across a restart.
+- **Overlap decision** (2026-12-25, Step 5b): new module — compared against
+  `lane-scheduler`, which also keeps order per key. Kept apart: that one spaces
+  out single calls and tries them again, this one orders pieces of work that
+  may make several calls and must not wait for themselves; soma-work uses both,
+  this one on top. Origin: soma-work `packages/common/src/display-lane.ts`
+  (moved; its default logger became an optional one). soma drops such work with
+  `.catch(() => {})`, without order or a log; its query queue in the session
+  waits for each result, a different purpose.
+  Keywords: fire and forget, ordered, per key, serial queue, promise chain,
+  reaction, status message, flush, async context, re-entrant.
+
 ### src/domain/session-state
 
 - **Purpose**: pure state machine for an agent chat session's runtime — the
