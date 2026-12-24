@@ -48,8 +48,8 @@ const s: RuleSet = createRuleSet([r]);
 const ctx: DangerousRuleContext = { userId: 'U1' };
 void [s.matchRules('x', ctx), s.rulesByIds(['kill']), overridableMatchedRuleIds('x'), overridableRulesByIds(['kill']), isCrossUserAccess('x', 'U1'), isSshCommand('x')];
 EOF
-cat > tsconfig.json <<'EOF'
-{ "compilerOptions": { "target": "ES2020", "module": "commonjs", "moduleResolution": "node", "strict": true, "noEmit": true }, "include": ["check.ts"] }
+cat > tsconfig.json <<EOF
+{ "compilerOptions": { "target": "ES2020", "module": "commonjs", "moduleResolution": "node", "strict": true, "noEmit": true, "typeRoots": ["$ROOT/node_modules/@types"], "types": ["node"] }, "include": ["check.ts"] }
 EOF
 "$ROOT/node_modules/.bin/tsc" -p tsconfig.json
 echo "tsc moduleResolution:node types: OK"

@@ -29,6 +29,7 @@
     "release:pack": "npm run check && npm run build && npm pack"
   },
   "devDependencies": {
+    "@types/node": "^20.19.43",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
   }
