@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LaneScheduler, type LaneSchedulerOptions } from './index';
 
 /** No rate limit in the way: what these tests look at is order and overlap. */
@@ -374,6 +374,43 @@ describe('LaneScheduler', () => {
     // Both callers get the answer of the edit that counts, as when the older one still waited.
     await expect(Promise.all([old, newest])).resolves.toEqual(['v2', 'v2']);
     await expect(scheduler.idle(100)).resolves.toBe(true);
+  });
+
+  it('a clock that is set back does not hold up the calls', async () => {
+    vi.useFakeTimers();
+    try {
+      const scheduler = new LaneScheduler({ bucketSize: 1, refillRate: 10, minInterval: 50 });
+      await scheduler.run(async () => undefined);
+      vi.setSystemTime(Date.now() - 60_000);
+      const started: number[] = [];
+      const next = scheduler.run(async () => void started.push(1));
+      await vi.advanceTimersByTimeAsync(200);
+      expect(started).toEqual([1]);
+      await next;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a listener that throws changes nothing for the calls', async () => {
+    const scheduler = new LaneScheduler({
+      ...FREE,
+      retryAfterMs: () => (tries++ === 0 ? 5 : undefined),
+      onEvent: () => {
+        throw new Error('listener');
+      },
+    });
+    let tries = 0;
+    let sent = 0;
+    const call = scheduler.run(
+      async () => {
+        if (sent++ === 0) throw new Error('too many');
+        return 'sent';
+      },
+      { lane: 'a', group: 'g' },
+    );
+    await expect(call).resolves.toBe('sent');
+    await expect(scheduler.run(async () => 'next', { lane: 'a' })).resolves.toBe('next');
   });
 
   it('idle() settles once nothing waits or runs, and gives up after its limit', async () => {

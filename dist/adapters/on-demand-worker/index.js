@@ -122,6 +122,9 @@ class OnDemandWorker {
         try {
             if (this.leaving)
                 await this.lastOneGone(this.leaving);
+            // Closed between the exit of the last one and this line.
+            if (this.closed)
+                throw new Error('Worker is closed');
             const startedAt = this.clock.now();
             const child = this.options.spawn();
             this.child = child;

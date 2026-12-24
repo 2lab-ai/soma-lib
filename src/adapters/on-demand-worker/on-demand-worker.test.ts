@@ -359,6 +359,23 @@ describe('W4 — a start that fails', () => {
     await failed;
   });
 
+  it('closed while a request waits for the last process to go: no new one starts', async () => {
+    const { worker, procs, clock, up } = setup();
+    const first = await up();
+    first.slowToDie = true;
+    clock.advance(IDLE_MS);
+    const waiting = worker.request({ n: 1 }, T);
+    waiting.catch(() => undefined);
+    await settle();
+    expect(procs).toHaveLength(1);
+    // The app hears of the exit after the worker did, and closes it before the next start got its turn.
+    first.once('exit', () => worker.close());
+    first.exit(0);
+    await expect(waiting).rejects.toThrow('Worker is closed');
+    await settle();
+    expect(procs).toHaveLength(1);
+  });
+
   it('a first line that is not "ready" or not JSON fails the start and kills the process', async () => {
     for (const [line, reason] of [
       ['hello', 'hello'],

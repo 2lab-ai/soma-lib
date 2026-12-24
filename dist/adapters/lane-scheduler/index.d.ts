@@ -49,6 +49,7 @@ export declare class LaneScheduler {
     /** Group → when its calls may go on. */
     private readonly pausedGroups;
     private tokens;
+    private clock;
     private refilledAt;
     private lastStart;
     /** Priority calls started in a row while an ordinary one could have run. */
@@ -57,6 +58,10 @@ export declare class LaneScheduler {
     private idleWaiters;
     constructor(options?: Partial<LaneSchedulerOptions>);
     run<T>(execute: () => Promise<T>, call?: LaneCallOptions): Promise<T>;
+    /** The time in ms, which goes on when the system's clock is set back. */
+    private now;
+    /** A listener only watches: one that throws does not stop the calls. */
+    private tell;
     /**
      * Settles true once nothing waits or runs, or false after `timeoutMs`. A call without an answer for `maxHoldMs` counts
      * as over: a shutdown does not wait for what nobody has answered that long.

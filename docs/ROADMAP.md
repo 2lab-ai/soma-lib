@@ -205,14 +205,10 @@ First ports/adapters-layer entries:
   (`bun --bun node_modules/vitest/vitest.mjs run`). `bun test` cannot run them:
   it lacks vitest's async fake timers, and its `expect().rejects` blocks until
   the promise settles.
-- Moved as found, for a later step:
-  - `LaneScheduler` reads the wall clock: set back by a minute, it starts no
-    call for a minute.
-  - An `onEvent` that throws leaves the refused call's lane held until
-    `maxHoldMs` and rejects a promise nobody handles.
-  - `OnDemandWorker.close()`, called by the app's own `exit` listener of a
-    process that a waiting request wants replaced, does not stop the new one
-    from starting.
+- Three defects found while moving, fixed here after the move, each with a test:
+  `LaneScheduler` started no call for a minute after the clock was set back by
+  one; an `onEvent` that throws left the refused call's lane held;
+  `OnDemandWorker` could start a process after `close()`.
 - Consumers: soma-work switches its imports after the release. soma adopts them
   when it changes how it calls Telegram; that is a change of behavior there.
 

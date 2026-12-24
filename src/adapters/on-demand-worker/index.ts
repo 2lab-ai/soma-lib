@@ -154,6 +154,8 @@ export class OnDemandWorker {
   private async launch(): Promise<void> {
     try {
       if (this.leaving) await this.lastOneGone(this.leaving);
+      // Closed between the exit of the last one and this line.
+      if (this.closed) throw new Error('Worker is closed');
       const startedAt = this.clock.now();
       const child = this.options.spawn();
       this.child = child;

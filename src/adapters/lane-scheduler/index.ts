@@ -79,7 +79,8 @@ export class LaneScheduler {
   /** Group → when its calls may go on. */
   private readonly pausedGroups = new Map<string, number>();
   private tokens: number;
-  private refilledAt = Date.now();
+  private clock = { read: Date.now(), setBack: 0 };
+  private refilledAt = this.clock.read;
   private lastStart = 0;
   /** Priority calls started in a row while an ordinary one could have run. */
   private priorityBurst = 0;
@@ -106,6 +107,23 @@ export class LaneScheduler {
       this.insert({ ...call, execute: bound, settle: [...(older?.settle ?? []), caller] });
       this.pump();
     });
+  }
+
+  /** The time in ms, which goes on when the system's clock is set back. */
+  private now(): number {
+    const read = Date.now();
+    if (read < this.clock.read) this.clock.setBack += this.clock.read - read;
+    this.clock.read = read;
+    return read + this.clock.setBack;
+  }
+
+  /** A listener only watches: one that throws does not stop the calls. */
+  private tell(event: LaneSchedulerEvent): void {
+    try {
+      this.options.onEvent?.(event);
+    } catch {
+      // Nothing to tell it to.
+    }
   }
 
   /**
@@ -159,7 +177,7 @@ export class LaneScheduler {
     const [dropped] = this.queue.splice(boundary < this.queue.length ? boundary : 0, 1);
     const error = this.options.overflowError?.() ?? new Error('Queue overflow: dropped oldest request');
     for (const caller of dropped?.settle ?? []) caller.reject(error);
-    this.options.onEvent?.({ type: 'dropped', waiting: this.queue.length });
+    this.tell({ type: 'dropped', waiting: this.queue.length });
   }
 
   /** The next call that may run now: its lane is free, nothing before it in the queue is of that lane, its group is not paused. */
@@ -187,7 +205,7 @@ export class LaneScheduler {
       const waitMs = this.msToNextStart();
       if (waitMs > 0) {
         if (this.wake === undefined) {
-          this.options.onEvent?.({ type: 'waiting-for-token', waitMs, waiting: this.queue.length });
+          this.tell({ type: 'waiting-for-token', waitMs, waiting: this.queue.length });
           this.wake = setTimeout(() => {
             this.wake = undefined;
             this.pump();
@@ -204,7 +222,7 @@ export class LaneScheduler {
 
   private msToNextStart(): number {
     const { bucketSize, refillRate, minInterval } = this.options;
-    const now = Date.now();
+    const now = this.now();
     this.tokens = Math.min(bucketSize, this.tokens + ((now - this.refilledAt) / 1000) * refillRate);
     this.refilledAt = now;
     const forToken = this.tokens >= 1 ? 0 : Math.ceil(((1 - this.tokens) / refillRate) * 1000);
@@ -214,7 +232,7 @@ export class LaneScheduler {
   private async start(waiting: Waiting): Promise<void> {
     const { lane, latest } = waiting;
     this.tokens--;
-    this.lastStart = Date.now();
+    this.lastStart = this.now();
     this.inFlight++;
     if (lane !== undefined) this.busyLanes.add(lane);
     let holds = true;
@@ -273,8 +291,8 @@ export class LaneScheduler {
   /** A call without a group pauses the calls without one. */
   private pause(group: string | undefined, waitMs: number): void {
     const key = group ?? '';
-    const until = Date.now() + waitMs;
-    this.options.onEvent?.({ type: 'rate-limited', group: key, waitMs });
+    const until = this.now() + waitMs;
+    this.tell({ type: 'rate-limited', group: key, waitMs });
     if (until < (this.pausedGroups.get(key) ?? 0)) return;
     this.pausedGroups.set(key, until);
     setTimeout(() => {
