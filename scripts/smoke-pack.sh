@@ -28,7 +28,7 @@ const l = require("soma-lib");
 const assert = require("assert");
 const expected = Object.keys(require(process.env.ROOT + "/dist/index.js")).sort();
 assert.deepStrictEqual(Object.keys(l).sort(), expected, "packed exports differ from dist/index.js");
-for (const k of ["DANGEROUS_RULES","createRuleSet","overridableMatchedRuleIds","overridableRulesByIds","isCrossUserAccess","isSshCommand","matchesCronExpression","createMinuteCronJobFactory","createSessionIdentity","parseSessionKey","clampEffortToSupported","normalizeCatalogEntries"]) {
+for (const k of ["DANGEROUS_RULES","createRuleSet","overridableMatchedRuleIds","overridableRulesByIds","isCrossUserAccess","isSshCommand","matchesCronExpression","createMinuteCronJobFactory","createSessionIdentity","parseSessionKey","clampEffortToSupported","normalizeCatalogEntries","LaneScheduler","DisplayLane","showAside","OnDemandWorker","SYSTEM_CLOCK"]) {
   assert(l[k] !== undefined, "missing export: " + k);
 }
 assert(l.DANGEROUS_RULES.length >= 14, "catalog too small");
@@ -42,11 +42,14 @@ console.log("node CJS require: OK");
 
 # 2. tsc type resolution under moduleResolution:node (soma-work's mode)
 cat > check.ts <<'EOF'
-import { DANGEROUS_RULES, createRuleSet, type DangerousRule, type DangerousRuleContext, type RuleSet, isCrossUserAccess, isSshCommand, overridableMatchedRuleIds, overridableRulesByIds } from 'soma-lib';
+import { DANGEROUS_RULES, createRuleSet, type DangerousRule, type DangerousRuleContext, type RuleSet, isCrossUserAccess, isSshCommand, overridableMatchedRuleIds, overridableRulesByIds, DisplayLane, LaneScheduler, OnDemandWorker, type OnDemandWorkerOptions } from 'soma-lib';
+import { spawn } from 'node:child_process';
 const r: DangerousRule = DANGEROUS_RULES[0]!;
 const s: RuleSet = createRuleSet([r]);
 const ctx: DangerousRuleContext = { userId: 'U1' };
 void [s.matchRules('x', ctx), s.rulesByIds(['kill']), overridableMatchedRuleIds('x'), overridableRulesByIds(['kill']), isCrossUserAccess('x', 'U1'), isSshCommand('x')];
+const w: OnDemandWorkerOptions = { spawn: () => spawn('x'), startTimeoutMs: 1, idleMs: 1, retryMs: 1 };
+void [new OnDemandWorker(w), new LaneScheduler().run(async () => 1, { lane: 'a' }), new DisplayLane({ logger: console }).flush(1)];
 EOF
 cat > tsconfig.json <<EOF
 { "compilerOptions": { "target": "ES2020", "module": "commonjs", "moduleResolution": "node", "strict": true, "noEmit": true, "typeRoots": ["$ROOT/node_modules/@types"], "types": ["node"] }, "include": ["check.ts"] }
@@ -57,10 +60,12 @@ echo "tsc moduleResolution:node types: OK"
 # 3. bun import via the "bun" export condition (TS source) — when available
 if command -v bun >/dev/null 2>&1; then
   bun -e '
-import { DANGEROUS_RULES, createRuleSet, isSshCommand } from "soma-lib";
+import { DANGEROUS_RULES, DisplayLane, LaneScheduler, createRuleSet, isSshCommand } from "soma-lib";
 if (DANGEROUS_RULES.length < 14) throw new Error("catalog too small");
 if (!isSshCommand("ssh host")) throw new Error("isSshCommand broken");
 if (createRuleSet([{id:"x",label:"x",description:"x",sessionOverridable:false,match:(c)=>c.includes("boom")}]).matchRules("boom").length !== 1) throw new Error("createRuleSet broken");
+if (await new LaneScheduler().run(async () => 1, { lane: "a" }) !== 1) throw new Error("LaneScheduler broken");
+if (await new DisplayLane().run("a", "smoke", () => 1) !== 1) throw new Error("DisplayLane broken");
 console.log("bun import: OK");
 '
 else

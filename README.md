@@ -12,7 +12,7 @@ are glue code assembling this library. The step-by-step plan lives in
 |---|---|---|
 | Domain | `src/domain/*` | Pure logic. No I/O, no framework imports, no env access. Fully unit-testable. |
 | Ports | `src/ports/*` | Interfaces the domain needs from the outside world (storage, clock, messenger…). See MODULES.md. |
-| Adapters | `src/adapters/*` | Shared implementations of ports (fs storage, Slack/Telegram messengers…). See MODULES.md. |
+| Adapters | `src/adapters/*` | Shared implementations of ports (fs storage, Slack/Telegram messengers…), and helpers that need timers or Node built-ins. See MODULES.md. |
 
 Application policy (what to DO with a domain verdict — deny vs ask vs log) stays
 in the consuming apps.
@@ -41,6 +41,8 @@ rewrite that can go stale and break git-protocol fetches even for public repos.
   (CommonJS + `.d.ts`). No install-time build, no lifecycle scripts.
 - **bun (soma)**: the `bun` export condition points at `src/index.ts` — bun runs
   the TypeScript source directly.
+- **TypeScript, either way**: `@types/node` has to be there (`@types/bun` brings
+  it); the types of `OnDemandWorker` use Node's `ChildProcess`.
 
 `dist/` is committed and shipped in the tarball; CI verifies it is in sync with
 `src/`.

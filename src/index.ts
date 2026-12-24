@@ -4,7 +4,7 @@
  * Layering (see README.md):
  *   src/domain/*   pure domain logic — no I/O, no framework imports
  *   src/ports/*    interfaces the domain needs from the outside world
- *   src/adapters/* shared implementations of ports
+ *   src/adapters/* shared implementations of ports, and helpers that need timers or Node built-ins
  *
  * Everything is re-exported flat from the package root; subpath exports get
  * added when the surface grows enough to collide.
