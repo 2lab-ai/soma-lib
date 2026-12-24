@@ -91,6 +91,78 @@ it for the reader who is about to duplicate you.
   noted in ROADMAP backlog). Keywords: croner replacement, polling scheduler,
   minute dedup, wall clock, timezone, nextRun.
 
+### src/adapters/lane-scheduler
+
+- **Purpose**: a rate-limited queue for calls to one remote service, such as a
+  chat API. Calls overlap; only what has to stay in order waits.
+- **Covers**: `LaneScheduler` — `run(execute, {lane, latest, priority,
+  group})` and `idle(timeoutMs)`. Order within a lane, a `latest` call that
+  replaces an older one still waiting, priority with every fourth slot kept
+  for ordinary calls, an overall token bucket + `minInterval` + `maxInFlight`,
+  a refused call tried again while only its group pauses, a full queue that
+  drops the oldest ordinary call, a call without an answer that holds its lane
+  for `maxHoldMs` at most. Each call runs in its caller's async context.
+- **Does NOT cover**: reading a service's "too many calls" answer (the app
+  passes `retryAfterMs`), which calls share a lane or a group, refusing people
+  who send too much (soma's per-user `RateLimiter`: it answers yes or no and
+  queues nothing), order for work that is more than one call
+  (`display-lane`), keeping calls across a restart.
+- **Overlap decision** (2026-12-25, Step 5b): new module — nothing in the lib
+  queues calls. Compared against `minute-cron-job` (decides when recurring
+  work is due, not how fast calls may go out) and `display-lane` (order only:
+  no rate, no retry, no replacing). Origin: soma-work
+  `packages/common/src/lane-scheduler.ts` (moved verbatim). soma's counterpart
+  is the throttler package on its Telegram client plus one wait-and-retry
+  after a 429; moving soma onto this module is its own step.
+  Keywords: rate limit, 429, retry after, token bucket, queue, lane, priority,
+  coalesce, debounce edits, throttle, max in flight.
+
+### src/adapters/display-lane
+
+- **Purpose**: work that only shows something (a reaction, a status line), done
+  in order per key while its caller goes on at once.
+- **Covers**: `DisplayLane` — `show` (nobody waits, a failure is logged),
+  `run` (the same place in line, for a caller that needs the result), `flush`;
+  a hung step that holds its key for `timeoutMs` at most; work handed over from
+  inside work of the same key runs inside it instead of waiting for itself.
+  `showAside` for a single step with no line of its own.
+- **Does NOT cover**: rate limits, retries and replacing older calls
+  (`lane-scheduler`), logging (the app passes a logger with `warn`; a
+  `DisplayLane` without one is silent), keeping work across a restart.
+- **Overlap decision** (2026-12-25, Step 5b): new module — compared against
+  `lane-scheduler`, which also keeps order per key. Kept apart: that one spaces
+  out single calls and tries them again, this one orders pieces of work that
+  may make several calls and must not wait for themselves; soma-work uses both,
+  this one on top. Origin: soma-work `packages/common/src/display-lane.ts`
+  (moved; its default logger became an optional one). soma drops such work with
+  `.catch(() => {})`, without order or a log; its query queue in the session
+  waits for each result, a different purpose.
+  Keywords: fire and forget, ordered, per key, serial queue, promise chain,
+  reaction, status message, flush, async context, re-entrant.
+
+### src/adapters/on-demand-worker
+
+- **Purpose**: a child process that runs only while it is used, for work that
+  needs a lot of memory now and then (a loaded model).
+- **Covers**: `OnDemandWorker` — start on the first request or by `start()`,
+  one request at a time over JSON lines, a time limit per request and for the
+  start, SIGKILL after `idleMs` without a request, the next start only once the
+  last process is gone, a failed start remembered for `retryMs`, `status()`,
+  `fail()`, `close()`; the `WorkerClock` seam for tests and its default,
+  `SYSTEM_CLOCK`.
+- **Does NOT cover**: spawning (the app passes `spawn` and reads the process's
+  stderr), what the requests mean, more than one process or request at a time,
+  a program that runs once and ends (soma's audio conversion), a service that
+  always runs.
+- **Overlap decision** (2026-12-25, Step 5b): new module — the first here that
+  handles a process; nothing in the lib to extend. `cron-scheduling`'s
+  `CronTimers` is a repeating timer, `WorkerClock` a one-shot timer with a
+  clock, so neither replaces the other. Origin: soma-work
+  `packages/common/src/on-demand-worker.ts` (moved verbatim). soma has no
+  counterpart: it asks a running server for its transcriptions.
+  Keywords: child process, subprocess, spawn, idle timeout, lazy start, JSON
+  lines, stdin, stdout, model server, memory, SIGKILL.
+
 ### src/domain/session-state
 
 - **Purpose**: pure state machine for an agent chat session's runtime — the

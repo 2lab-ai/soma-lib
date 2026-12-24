@@ -20,7 +20,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
  * Layering (see README.md):
  *   src/domain/*   pure domain logic — no I/O, no framework imports
  *   src/ports/*    interfaces the domain needs from the outside world
- *   src/adapters/* shared implementations of ports
+ *   src/adapters/* shared implementations of ports, and helpers that need timers or Node built-ins
  *
  * Everything is re-exported flat from the package root; subpath exports get
  * added when the surface grows enough to collide.
@@ -32,4 +32,7 @@ __exportStar(require("./domain/model-effort"), exports);
 __exportStar(require("./domain/session-identity"), exports);
 __exportStar(require("./domain/session-state"), exports);
 __exportStar(require("./ports/cron-scheduling"), exports);
+__exportStar(require("./adapters/display-lane"), exports);
+__exportStar(require("./adapters/lane-scheduler"), exports);
 __exportStar(require("./adapters/minute-cron-job"), exports);
+__exportStar(require("./adapters/on-demand-worker"), exports);

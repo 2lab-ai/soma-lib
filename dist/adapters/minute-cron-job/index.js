@@ -66,8 +66,7 @@ function requirePositiveInteger(value, name) {
     }
 }
 function createMinuteCronJobFactory(options = {}) {
-    // The lib compiles against pure ES2020 (no Node/DOM ambient types), so the
-    // default timers go through globalThis — present in Node, Bun, and browsers.
+    // The default timers go through globalThis — present in Node, Bun, and browsers.
     const g = globalThis;
     const timers = options.timers ?? {
         setInterval: (handler, ms) => g.setInterval(handler, ms),

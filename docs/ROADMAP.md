@@ -187,6 +187,31 @@ First ports/adapters-layer entries:
   `clampEffortToModel` / `normalizeEntries` from here (zero call-site
   changes).
 
+### Step 5b — outgoing calls and an on-demand process (2026-12-25, v0.10.0)
+
+- Three adapters moved from soma-work with their tests: `lane-scheduler` (a
+  rate-limited queue whose calls overlap), `display-lane` (work that only shows
+  something, in order per key) and `on-demand-worker` (a child process that
+  runs only while it is used). One release for three modules, against
+  principle 1: each exists in one app only, so there is nothing to merge.
+- One change of behavior: `DisplayLane` no longer makes its own logger. An app
+  that wants to hear of failures passes one.
+- They are adapters because of what they use (timers, async_hooks, readline, a
+  child process), not because they implement a port; the README's layer table
+  says so now. The library compiles against Node's types from here on, and
+  `OnDemandWorkerOptions` names Node's `ChildProcess`, so a TypeScript consumer
+  needs `@types/node`.
+- Their tests pass on node and on the bun runtime
+  (`bun --bun node_modules/vitest/vitest.mjs run`). `bun test` cannot run them:
+  it lacks vitest's async fake timers, and its `expect().rejects` blocks until
+  the promise settles.
+- Three defects found while moving, fixed here after the move, each with a test:
+  `LaneScheduler` started no call for a minute after the clock was set back by
+  one; an `onEvent` that throws left the refused call's lane held;
+  `OnDemandWorker` could start a process after `close()`.
+- Consumers: soma-work switches its imports after the release. soma adopts them
+  when it changes how it calls Telegram; that is a change of behavior there.
+
 ## Candidate backlog (suggested order — re-evaluate each step)
 
 3c. **cron job/scheduling ports, continued** — `JobStore` port (soma-work
